@@ -36,3 +36,6 @@ Thumbs.db
 .idea/
 .vercel/
 
+
+.notebook_deps/
+Dataset_Final/
