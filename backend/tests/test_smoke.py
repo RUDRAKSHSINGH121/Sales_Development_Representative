@@ -6,6 +6,7 @@ import pytest
 # Ensure SQLite test database is used during testing
 os.environ["DATABASE_URL"] = "sqlite:///./test_leadpilot.db"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-1234567890"
+os.environ["ALLOW_DIRECT_REGISTER"] = "true"
 
 from fastapi.testclient import TestClient
 from app.main import app
@@ -200,3 +201,61 @@ def test_dashboard_metrics():
     assert "emails_generated" in d
     assert "average_ai_score" in d
     assert "status" in d
+
+
+def test_otp_registration_and_password_reset():
+    import re
+    from datetime import datetime, timedelta
+    from app.models import EmailOTP
+    client = TestClient(app)
+    sent = []
+    email = "otp.user@leadpilot.dev"
+    db = SessionLocal()
+    db.query(User).filter_by(email=email).delete()
+    db.query(EmailOTP).filter_by(email=email).delete()
+    db.commit(); db.close()
+
+    def grab(_to, _subject, body):
+        sent.append(re.search(r"\b(\d{6})\b", body).group(1))
+
+    with patch("app.auth_otp.send_mail", side_effect=grab):
+        r = client.post("/auth/register/start", json={"name": "Otp User", "email": email, "password": "Password123!"})
+        assert r.status_code == 200, r.text
+        wrong = "000000" if sent[-1] != "000000" else "111111"
+        assert client.post("/auth/register/verify", json={"email": email, "code": wrong}).status_code == 400
+        assert client.post("/auth/register/resend", json={"email": email}).status_code == 429  # cooldown
+        r = client.post("/auth/register/verify", json={"email": email, "code": sent[-1]})
+        assert r.status_code == 201, r.text
+        assert r.json()["user"]["email"] == email
+        assert client.post("/auth/register/start", json={"name": "x", "email": email, "password": "Password123!"}).status_code == 409
+
+        # forgot password
+        r = client.post("/auth/password/forgot", json={"email": email})
+        assert r.status_code == 200
+        r = client.post("/auth/password/reset", json={"email": email, "code": sent[-1], "new_password": "NewPass456!"})
+        assert r.status_code == 200, r.text
+        assert client.post("/auth/login", json={"email": email, "password": "NewPass456!"}).status_code == 200
+
+        # expired code
+        client.post("/auth/password/forgot", json={"email": email})  # within cooldown -> 429, fine
+        db = SessionLocal()
+        db.query(EmailOTP).filter_by(email=email).delete(); db.commit(); db.close()
+
+
+def test_lead_financials_saved_and_used_in_offline_scoring():
+    import uuid
+    client, headers = get_client_and_auth()
+    payload = {
+        "first_name": "Fin", "last_name": "Test", "email": f"fin-{uuid.uuid4().hex[:8]}@acme.io",
+        "company": "Acme", "job_title": "VP Sales", "company_size": "201 - 500",
+        "annual_revenue": "$45M", "quarterly_revenue": "9M, 10M, 10.5M, 11M, 12M, 13M", "market_share": "7%",
+    }
+    r = client.post("/leads", json=payload, headers=headers)
+    assert r.status_code == 201, r.text
+    lead = r.json()
+    assert lead["annual_revenue"] == "$45M" and lead["market_share"] == "7%"
+    with patch("app.services._generate_any", return_value=None):
+        q = client.post(f"/leads/{lead['id']}/qualify", headers=headers)
+    assert q.status_code == 200, q.text
+    signals = " ".join(q.json()["signals"])
+    assert "Annual revenue" in signals and "growing" in signals and "Market share" in signals

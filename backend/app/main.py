@@ -19,9 +19,13 @@ from .schemas import (
     QualificationOut,
     GenerateEmailIn,
     EmailOut,
+    SendEmailIn,
 )
 from .security import current_user, verify_password, hash_password, create_token
 from .services import qualify, generate_email
+from .mailer import send_mail, MailerError
+from .prospects import router as prospects_router
+from .auth_otp import router as auth_otp_router
 
 app = FastAPI(
     title="LeadPilot API",
@@ -38,9 +42,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+def _add_missing_columns():
+    """Lightweight migration: add new lead columns to existing databases."""
+    from sqlalchemy import inspect, text
+    cols = {c["name"] for c in inspect(engine).get_columns("leads")}
+    new = {"annual_revenue": "VARCHAR(60)", "quarterly_revenue": "TEXT", "market_share": "VARCHAR(30)"}
+    with engine.begin() as conn:
+        for name, ddl in new.items():
+            if name not in cols:
+                conn.execute(text(f"ALTER TABLE leads ADD COLUMN {name} {ddl}"))
+
 @app.on_event("startup")
 def init():
     Base.metadata.create_all(bind=engine)
+    _add_missing_columns()
 
 def lead_out(lead: Lead) -> dict:
     out = {c.name: getattr(lead, c.name) for c in Lead.__table__.columns if c.name != "owner_id"}
@@ -73,7 +88,9 @@ def owned_lead(lead_id: int, user: User, db: Session) -> Lead:
 
 @app.post("/auth/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED, tags=["Authentication"])
 def register(payload: UserRegister, db: Session = Depends(get_db)):
-    """Register a new SDR workspace user and return access token."""
+    """Register without email verification (disabled unless ALLOW_DIRECT_REGISTER=true). Use /auth/register/start."""
+    if not settings.allow_direct_register:
+        raise HTTPException(status_code=403, detail="Please verify your email: use /auth/register/start and /auth/register/verify.")
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing:
         raise HTTPException(status_code=409, detail="A user with this email already exists")
@@ -265,6 +282,29 @@ def all_emails(user: User = Depends(current_user), db: Session = Depends(get_db)
         for e, l in rows
     ]
 
+@app.post("/emails/{email_id}/send", response_model=EmailOut, tags=["Emails"])
+def send_email(email_id: int, payload: SendEmailIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Send a generated email (optionally edited) to a real inbox via SMTP and mark it as sent."""
+    row = db.execute(
+        select(GeneratedEmail, Lead).join(Lead).where(GeneratedEmail.id == email_id, Lead.owner_id == user.id)
+    ).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Email not found")
+    email, lead = row
+    try:
+        send_mail(str(payload.to), payload.subject, payload.body)
+    except MailerError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    email.subject = payload.subject[:255]
+    email.body = payload.body
+    email.status = "sent"
+    db.commit()
+    db.refresh(email)
+    return {
+        **{c.name: getattr(email, c.name) for c in GeneratedEmail.__table__.columns},
+        "lead_name": f"{lead.first_name} {lead.last_name}",
+    }
+
 # ----------------- Dashboard Analytics -----------------
 
 @app.get("/dashboard", tags=["Dashboard"])
@@ -304,3 +344,6 @@ def get_dashboard(user: User = Depends(current_user), db: Session = Depends(get_
         "status": statuses,
         "recent_leads": [lead_out(x) for x in leads[:5]],
     }
+
+app.include_router(prospects_router)
+app.include_router(auth_otp_router)

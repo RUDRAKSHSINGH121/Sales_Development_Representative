@@ -1,0 +1,11 @@
+First Name,Last Name,Email,Company,Title,Industry,Company Size,Website,City,Country,LinkedIn URL,Annual Revenue,Quarterly Revenue,Market Share,Notes
+Aarav,Mehta,aarav.mehta@brightcart.example.com,BrightCart Retail,VP of Sales,E-commerce,501 - 1000,brightcart.example.com,Mumbai,India,linkedin.com/in/aarav-mehta-demo,₹420 Cr,"95 Cr, 98 Cr, 102 Cr, 108 Cr, 112 Cr, 118 Cr",9%,Expanding into tier-2 cities
+Priya,Sharma,priya.sharma@finlytics.example.com,Finlytics,Chief Technology Officer,Fintech,201 - 500,finlytics.example.com,Bengaluru,India,linkedin.com/in/priya-sharma-demo,$38M,"8M, 8.5M, 9M, 9.6M, 10.2M, 11M",4%,Evaluating AI tools for onboarding
+Rohan,Verma,rohan.verma@medisphere.example.com,MediSphere Health,Head of Operations,Healthcare,1000+,medisphere.example.com,Delhi,India,,₹1200 Cr,"310 Cr, 305 Cr, 300 Cr, 296 Cr, 290 Cr, 284 Cr",15%,Revenue softening last few quarters
+Emily,Carter,emily.carter@nimbuscloud.example.com,Nimbus Cloud,Director of Marketing,SaaS,51 - 200,nimbuscloud.example.com,Austin,USA,linkedin.com/in/emily-carter-demo,$12M,"2.6M, 2.8M, 2.9M, 3.1M, 3.3M, 3.6M",2%,Met at SaaStr booth
+"Daniel","O'Neill",daniel.oneill@steelforge.example.com,"SteelForge Industries, Ltd",Procurement Manager,Steel,1000+,steelforge.example.com,Pittsburgh,USA,,$850M,"215M, 210M, 212M, 208M, 205M, 207M",11%,"Long sales cycle, needs ROI case"
+Sara,Khan,sara.khan@learnloop.example.com,LearnLoop,Founder & CEO,EdTech,11 - 50,learnloop.example.com,Hyderabad,India,linkedin.com/in/sara-khan-demo,₹18 Cr,"3 Cr, 3.5 Cr, 4 Cr, 4.4 Cr, 5 Cr, 5.8 Cr",1%,Fast-growing startup
+Liam,Nguyen,liam.nguyen@crateworks.example.com,CrateWorks Logistics,Sales Associate,E-commerce,11 - 50,crateworks.example.com,Toronto,Canada,,$4M,"1.1M, 1.0M, 0.95M, 0.9M, 0.92M, 0.88M",0.5%,Junior contact - may need referral
+Neha,Iyer,neha.iyer@greengrid.example.com,GreenGrid Energy,VP Business Development,Manufacturing,201 - 500,greengrid.example.com,Pune,India,linkedin.com/in/neha-iyer-demo,₹260 Cr,"55 Cr, 60 Cr, 63 Cr, 66 Cr, 70 Cr, 75 Cr",6%,Interested in outbound automation
+Missing,Email,,No Email Co,Analyst,SaaS,1 - 10,noemail.example.com,Chennai,India,,,,,This row has no email - should be skipped
+Aarav,Mehta,aarav.mehta@brightcart.example.com,BrightCart Retail,VP of Sales,E-commerce,501 - 1000,brightcart.example.com,Mumbai,India,,,,,Duplicate row - should be skipped

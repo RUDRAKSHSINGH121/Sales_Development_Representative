@@ -1,0 +1,24 @@
+{
+  "selected_model": "Extra Trees",
+  "holdout_rmse": 0.7379323769398539,
+  "holdout_pearson": 0.8044422361946605,
+  "training_rmse": 0.24837207216491328,
+  "training_pearson": 0.9849709333508792,
+  "n_train": 769,
+  "n_test": 216,
+  "n_features": 50,
+  "model_comparison": {
+    "Extra Trees": {
+      "rmse": 0.7379323769398539,
+      "pearson": 0.8044422361946605
+    },
+    "Random Forest": {
+      "rmse": 0.7601434265007065,
+      "pearson": 0.7899051645348272
+    },
+    "Histogram Gradient Boosting": {
+      "rmse": 0.7837456171855076,
+      "pearson": 0.771868263904415
+    }
+  }
+}

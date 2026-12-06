@@ -22,6 +22,7 @@ import {
 import Shell from "@/components/Shell";
 import { api, formatDate } from "@/lib/api";
 import type { Lead } from "@/types";
+import FinancialsCard from "@/components/FinancialsCard";
 
 export default function LeadDetail() {
   const { id } = useParams<{ id: string }>();
@@ -276,6 +277,8 @@ export default function LeadDetail() {
 
             {/* Right Column: Quick Actions & Tags */}
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              <FinancialsCard lead={lead} onSaved={setLead} />
+
               {/* Quick Actions Card */}
               <div className="card">
                 <h3 className="card-title">Quick Actions</h3>

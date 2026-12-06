@@ -33,6 +33,9 @@ class LeadBase(BaseModel):
     website: str | None = None
     location: str | None = None
     notes: str | None = None
+    annual_revenue: str | None = Field(default=None, max_length=60)
+    quarterly_revenue: str | None = None
+    market_share: str | None = Field(default=None, max_length=30)
 
 class LeadCreate(LeadBase):
     pass
@@ -62,6 +65,11 @@ class GenerateEmailIn(BaseModel):
     purpose: str = "Outreach"
     tone: str = "Professional"
     context: str | None = None
+
+class SendEmailIn(BaseModel):
+    to: EmailStr
+    subject: str = Field(min_length=1, max_length=255)
+    body: str = Field(min_length=1)
 
 class EmailOut(BaseModel):
     id: int

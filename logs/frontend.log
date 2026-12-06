@@ -1,0 +1,37 @@
+   ▲ Next.js 15.5.25
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.116.1:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 22s
+ ○ Compiling / ...
+ ✓ Compiled / in 1250ms (533 modules)
+ GET / 307 in 2917ms
+ ○ Compiling /dashboard ...
+ ✓ Compiled /dashboard in 3.6s (651 modules)
+ GET /dashboard 200 in 4794ms
+ ○ Compiling /login ...
+ ✓ Compiled /login in 636ms (668 modules)
+ GET /login 200 in 880ms
+ GET /dashboard 200 in 40ms
+ ○ Compiling /leads ...
+ ✓ Compiled /leads in 676ms (675 modules)
+ GET /leads 200 in 957ms
+ GET /leads 200 in 36ms
+ ○ Compiling /find-leads ...
+ ✓ Compiled /find-leads in 752ms (698 modules)
+ GET /find-leads 200 in 971ms
+ GET /find-leads 200 in 24ms
+ GET /login 200 in 47ms
+ GET /dashboard 200 in 183ms
+ GET /leads 200 in 111ms
+ GET /find-leads 200 in 57ms
+ GET /leads 200 in 35ms
+ GET /leads 200 in 32ms
+ GET /dashboard 200 in 30ms
+ ○ Compiling /qualification ...
+ ✓ Compiled /qualification in 682ms (709 modules)
+ GET /qualification 200 in 862ms
+ GET /qualification 200 in 28ms
+^C

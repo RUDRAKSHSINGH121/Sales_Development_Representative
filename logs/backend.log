@@ -1,0 +1,80 @@
+INFO:     Started server process [28124]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:62543 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64831 - "OPTIONS /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55977 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55977 - "GET /dashboard HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:64831 - "GET /auth/me HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:64831 - "GET /auth/me HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:49887 - "OPTIONS /auth/login HTTP/1.1" 200 OK
+(trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "D:\SDR\backend\.venv\Lib\site-packages\passlib\handlers\bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+              ^^^^^^^^^^^^^^^^^
+AttributeError: module 'bcrypt' has no attribute '__about__'
+INFO:     127.0.0.1:49887 - "POST /auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49887 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49887 - "GET /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49887 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49887 - "GET /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49887 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49887 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62955 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62955 - "OPTIONS /leads?page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62955 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62955 - "GET /leads?page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51300 - "OPTIONS /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53801 - "OPTIONS /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52942 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53801 - "GET /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52942 - "GET /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51300 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "OPTIONS /auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "POST /auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59431 - "OPTIONS /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59431 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "OPTIONS /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59431 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59431 - "GET /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59431 - "GET /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61838 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59431 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51300 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64507 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64507 - "OPTIONS /leads?page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64507 - "GET /leads?page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54443 - "OPTIONS /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54443 - "OPTIONS /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56771 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54443 - "GET /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56771 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54443 - "GET /prospects/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51403 - "OPTIONS /leads/bulk HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51403 - "POST /leads/bulk HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "GET /leads?page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55734 - "GET /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64210 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "GET /dashboard HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55734 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "OPTIONS /leads?page_size=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "OPTIONS /leads?page_size=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "GET /leads?page_size=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "GET /leads?page_size=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "OPTIONS /leads/25/qualify HTTP/1.1" 200 OK
+[AI] _generate_with_gemini failed: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': "Permission denied: Consumer 'projects/955703975169' has been suspended.", 'status': 'PERMISSION_DENIED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'CONSUMER_SUSPENDED', 'domain': 'googleapis.com', 'metadata'
+[AI] _generate_with_openai failed: Error code: 402 - {'error': {'code': 402, 'message': "API Key Budget Exceeded. Raise this key's budget at https://aicredits.in/dashboard/keys", 'type': 'insufficient_quota'}}
+INFO:     127.0.0.1:62350 - "POST /leads/25/qualify HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62350 - "GET /leads?page_size=100 HTTP/1.1" 200 OK

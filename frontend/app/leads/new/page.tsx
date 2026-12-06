@@ -20,7 +20,10 @@ export default function NewLead() {
     website: "",
     location: "",
     notes: "",
+    annual_revenue: "",
+    market_share: "",
   });
+  const [quarters, setQuarters] = useState<string[]>(Array(6).fill(""));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -35,7 +38,12 @@ export default function NewLead() {
     try {
       const res = await api<{ id: number }>("/leads", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          annual_revenue: form.annual_revenue.trim() || null,
+          market_share: form.market_share.trim() ? (/%$/.test(form.market_share.trim()) ? form.market_share.trim() : `${form.market_share.trim()}%`) : null,
+          quarterly_revenue: quarters.some((q) => q.trim()) ? quarters.map((q) => q.trim() || "0").join(", ") : null,
+        }),
       });
       router.push(`/leads/${res.id}`);
     } catch (err) {
@@ -199,6 +207,27 @@ export default function NewLead() {
                 onChange={(e) => change("location", e.target.value)}
                 placeholder="San Francisco, USA"
               />
+            </div>
+          </div>
+
+          <h4 style={{ fontSize: "13.5px", fontWeight: 600, color: "#334155", margin: "22px 0 10px" }}>Company financials (optional — improves AI qualification)</h4>
+          <div className="formgrid">
+            <div className="field">
+              <label>Annual revenue</label>
+              <input value={form.annual_revenue} onChange={(e) => change("annual_revenue", e.target.value)} placeholder="$45M or ₹85 Cr" />
+            </div>
+            <div className="field">
+              <label>Market share (%)</label>
+              <input value={form.market_share} onChange={(e) => change("market_share", e.target.value)} placeholder="7%" />
+            </div>
+          </div>
+          <div className="field" style={{ marginTop: "12px" }}>
+            <label>Revenue — last 6 quarters (oldest → latest)</label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 8 }}>
+              {quarters.map((q, i) => (
+                <input key={i} value={q} placeholder={`Q${i + 1}`} aria-label={`Quarter ${i + 1}`}
+                  onChange={(e) => setQuarters((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))} />
+              ))}
             </div>
           </div>
 

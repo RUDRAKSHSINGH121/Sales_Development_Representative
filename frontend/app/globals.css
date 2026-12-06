@@ -1238,3 +1238,74 @@ button, input, select, textarea {
     width: calc(100% - 68px);
   }
 }
+
+
+/* ---------- Find Leads: source selector cards ---------- */
+.source-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.source-tab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1.5px solid var(--border-card, #E2E8F0);
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+  font: inherit;
+  color: inherit;
+}
+.source-tab:hover {
+  border-color: #BFDBFE;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+.source-tab.active {
+  border-color: var(--primary, #2563EB);
+  background: linear-gradient(180deg, #F5F9FF 0%, #FFFFFF 100%);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.source-tab:focus-visible { outline: 2px solid var(--primary, #2563EB); outline-offset: 2px; }
+.source-tab-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #F1F5F9;
+  color: #475569;
+  transition: background .15s, color .15s;
+}
+.source-tab.active .source-tab-icon { background: var(--primary, #2563EB); color: #fff; }
+.source-tab-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.source-tab-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 650;
+  font-size: 14.5px;
+  color: var(--text-main, #0F172A);
+}
+.source-tab-sub { font-size: 12.5px; color: #64748B; line-height: 1.35; }
+.source-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.source-badge.ok { background: #ECFDF5; color: #047857; }
+.source-badge.off { background: #FEF3C7; color: #92400E; }
+.source-badge.neutral { background: #F1F5F9; color: #475569; }
+@media (max-width: 900px) {
+  .source-tabs { grid-template-columns: 1fr; }
+}

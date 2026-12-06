@@ -1,45 +1,174 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Layers, Mail, Lock, User, CheckCircle2 } from "lucide-react";
+import { Layers, Mail, Lock, User, CheckCircle2, ShieldCheck, ArrowLeft } from "lucide-react";
 import { api } from "@/lib/api";
+
+type Mode = "login" | "register" | "verify" | "forgot" | "reset";
+
+function OtpInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = Array.from({ length: 6 }, (_, i) => value[i] || "");
+  function setAt(i: number, d: string) {
+    const arr = digits.slice();
+    arr[i] = d;
+    onChange(arr.join("").slice(0, 6));
+  }
+  return (
+    <div style={{ display: "flex", gap: 8, justifyContent: "space-between" }}>
+      {digits.map((d, i) => (
+        <input
+          key={i}
+          ref={(el) => { refs.current[i] = el; }}
+          value={d}
+          inputMode="numeric"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
+          maxLength={1}
+          aria-label={`Digit ${i + 1}`}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, "");
+            if (!v) { setAt(i, ""); return; }
+            if (v.length > 1) {
+              onChange(v.slice(0, 6));
+              refs.current[Math.min(v.length, 6) - 1]?.focus();
+              return;
+            }
+            setAt(i, v);
+            refs.current[i + 1]?.focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Backspace" && !digits[i] && i > 0) refs.current[i - 1]?.focus();
+          }}
+          onPaste={(e) => {
+            const v = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+            if (v) { e.preventDefault(); onChange(v); refs.current[Math.min(v.length, 6) - 1]?.focus(); }
+          }}
+          style={{
+            width: 46, height: 52, textAlign: "center", fontSize: 22, fontWeight: 700,
+            border: "1px solid var(--border-card, #E2E8F0)", borderRadius: 10, outline: "none",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function Login() {
   const router = useRouter();
-  const [isRegister, setIsRegister] = useState(false);
+  const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("demo@leadpilot.dev");
   const [password, setPassword] = useState("LeadPilot123!");
+  const [confirm, setConfirm] = useState("");
+  const [code, setCode] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  function go(next: Mode) {
+    setMode(next);
+    setError("");
+    setNotice("");
+    setCode("");
+    if (next === "register") { setPassword(""); setConfirm(""); if (email === "demo@leadpilot.dev") setEmail(""); }
+    if (next === "forgot" && email === "demo@leadpilot.dev") setEmail("");
+  }
+
+  function signedIn(token: string) {
+    localStorage.setItem("leadpilot_token", token);
+    router.push("/dashboard");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setNotice("");
+    if ((mode === "register" || mode === "reset") && password !== confirm) {
+      setError("Passwords don't match.");
+      return;
+    }
+    if ((mode === "verify" || mode === "reset") && code.length !== 6) {
+      setError("Enter the 6-digit code from your email.");
+      return;
+    }
     setLoading(true);
     try {
-      const endpoint = isRegister ? "/auth/register" : "/auth/login";
-      const payload = isRegister ? { name, email, password } : { email, password };
-      const res = await api<{ access_token: string }>(endpoint, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      localStorage.setItem("leadpilot_token", res.access_token);
-      router.push("/dashboard");
+      if (mode === "login") {
+        const res = await api<{ access_token: string }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+        signedIn(res.access_token);
+      } else if (mode === "register") {
+        const res = await api<{ message: string }>("/auth/register/start", { method: "POST", body: JSON.stringify({ name, email, password }) });
+        setMode("verify");
+        setCode("");
+        setNotice(res.message);
+        setCooldown(60);
+      } else if (mode === "verify") {
+        const res = await api<{ access_token: string }>("/auth/register/verify", { method: "POST", body: JSON.stringify({ email, code }) });
+        signedIn(res.access_token);
+      } else if (mode === "forgot") {
+        const res = await api<{ message: string }>("/auth/password/forgot", { method: "POST", body: JSON.stringify({ email }) });
+        setMode("reset");
+        setCode("");
+        setPassword("");
+        setConfirm("");
+        setNotice(res.message);
+        setCooldown(60);
+      } else if (mode === "reset") {
+        const res = await api<{ access_token: string }>("/auth/password/reset", { method: "POST", body: JSON.stringify({ email, code, new_password: password }) });
+        signedIn(res.access_token);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to authenticate");
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
     }
   }
 
+  async function resend() {
+    if (cooldown > 0) return;
+    setError("");
+    setNotice("");
+    try {
+      const path = mode === "verify" ? "/auth/register/resend" : "/auth/password/forgot";
+      const res = await api<{ message: string }>(path, { method: "POST", body: JSON.stringify({ email }) });
+      setNotice(res.message);
+      setCooldown(60);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't resend the code");
+    }
+  }
+
   const fillDemo = () => {
-    setIsRegister(false);
+    go("login");
     setEmail("demo@leadpilot.dev");
     setPassword("LeadPilot123!");
   };
+
+  const titles: Record<Mode, [string, string]> = {
+    login: ["Sign in to your account", "Access your leads, AI insights, and outreach tools."],
+    register: ["Create your SDR account", "Enter your details — we'll email you a code to verify your address."],
+    verify: ["Verify your email", `Enter the 6-digit code we sent to ${email}.`],
+    forgot: ["Reset your password", "Enter your account email and we'll send you a reset code."],
+    reset: ["Choose a new password", `Enter the code sent to ${email} and your new password.`],
+  };
+  const buttonText: Record<Mode, [string, string]> = {
+    login: ["Sign in", "Signing in…"],
+    register: ["Send verification code", "Sending code…"],
+    verify: ["Verify & create account", "Verifying…"],
+    forgot: ["Send reset code", "Sending code…"],
+    reset: ["Reset password & sign in", "Saving…"],
+  };
+
+  const linkStyle: React.CSSProperties = { background: "none", border: "none", color: "var(--primary)", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", padding: 0 };
 
   return (
     <main className="login-container">
@@ -54,118 +183,107 @@ export default function Login() {
             <span className="login-brand-badge">AI SDR Platform</span>
           </div>
 
-          <h1 className="login-title">
-            {isRegister ? "Create your SDR account" : "Sign in to your account"}
-          </h1>
-          <p className="login-subtitle">
-            {isRegister
-              ? "Set up your workspace to automate prospect qualification and outreach."
-              : "Access your leads, AI insights, and outreach tools."}
-          </p>
+          {(mode === "verify" || mode === "forgot" || mode === "reset") && (
+            <button type="button" style={{ ...linkStyle, display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 10 }}
+              onClick={() => go(mode === "verify" ? "register" : "login")}>
+              <ArrowLeft size={14} /> Back
+            </button>
+          )}
+
+          <h1 className="login-title">{titles[mode][0]}</h1>
+          <p className="login-subtitle">{titles[mode][1]}</p>
 
           <form onSubmit={submit}>
             {error && <div className="error">{error}</div>}
+            {notice && (
+              <div style={{ padding: "10px 14px", borderRadius: 10, background: "#ECFDF5", border: "1px solid #A7F3D0", color: "#047857", fontSize: 13, marginBottom: 14, display: "flex", gap: 8, alignItems: "center" }}>
+                <ShieldCheck size={16} /> {notice}
+              </div>
+            )}
 
-            {isRegister && (
+            {mode === "register" && (
               <div className="login-form-group">
                 <label>Full Name</label>
                 <div className="login-input-wrap">
                   <User size={16} className="login-input-icon" />
-                  <input
-                    required
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Alex Morgan"
-                    className="login-input"
-                  />
+                  <input required type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Morgan" className="login-input" />
                 </div>
               </div>
             )}
 
-            <div className="login-form-group">
-              <label>Work Email</label>
-              <div className="login-input-wrap">
-                <Mail size={16} className="login-input-icon" />
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="login-input"
-                />
-              </div>
-            </div>
-
-            <div className="login-form-group">
-              <label>Password</label>
-              <div className="login-input-wrap">
-                <Lock size={16} className="login-input-icon" />
-                <input
-                  required
-                  minLength={8}
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isRegister ? "Minimum 8 characters" : "Enter your password"}
-                  className="login-input"
-                />
-              </div>
-            </div>
-
-            {!isRegister && (
-              <div className="login-options-row">
-                <label className="login-remember">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                  />
-                  Remember me
-                </label>
-                <button
-                  type="button"
-                  onClick={fillDemo}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "var(--primary)",
-                    fontSize: "12.5px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    padding: 0,
-                  }}
-                >
-                  Fill Demo Credentials
-                </button>
+            {(mode === "login" || mode === "register" || mode === "forgot") && (
+              <div className="login-form-group">
+                <label>Work Email</label>
+                <div className="login-input-wrap">
+                  <Mail size={16} className="login-input-icon" />
+                  <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className="login-input" />
+                </div>
               </div>
             )}
 
-            <button
-              className="btn"
-              style={{ width: "100%", height: "42px", fontSize: "14px", marginTop: isRegister ? "16px" : "0" }}
-              disabled={loading}
-              type="submit"
-            >
-              {loading
-                ? isRegister
-                  ? "Creating account…"
-                  : "Signing in…"
-                : isRegister
-                ? "Create Account"
-                : "Sign in"}
+            {(mode === "verify" || mode === "reset") && (
+              <div className="login-form-group">
+                <label>Verification code</label>
+                <OtpInput value={code} onChange={setCode} />
+                <div style={{ marginTop: 8, fontSize: 12.5, color: "#64748B" }}>
+                  Didn&apos;t get it? Check spam, or{" "}
+                  <button type="button" style={{ ...linkStyle, opacity: cooldown > 0 ? 0.5 : 1 }} disabled={cooldown > 0} onClick={resend}>
+                    {cooldown > 0 ? `resend in ${cooldown}s` : "resend code"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(mode === "login" || mode === "register" || mode === "reset") && (
+              <div className="login-form-group">
+                <label>{mode === "reset" ? "New Password" : "Password"}</label>
+                <div className="login-input-wrap">
+                  <Lock size={16} className="login-input-icon" />
+                  <input required minLength={8} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === "login" ? "Enter your password" : "Minimum 8 characters"} className="login-input"
+                    autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                </div>
+              </div>
+            )}
+
+            {(mode === "register" || mode === "reset") && (
+              <div className="login-form-group">
+                <label>Confirm Password</label>
+                <div className="login-input-wrap">
+                  <Lock size={16} className="login-input-icon" />
+                  <input required minLength={8} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter password" className="login-input" autoComplete="new-password" />
+                </div>
+              </div>
+            )}
+
+            {mode === "login" && (
+              <div className="login-options-row">
+                <label className="login-remember">
+                  <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
+                  Remember me
+                </label>
+                <div style={{ display: "flex", gap: 14 }}>
+                  <button type="button" onClick={() => go("forgot")} style={linkStyle}>Forgot password?</button>
+                  <button type="button" onClick={fillDemo} style={linkStyle}>Demo login</button>
+                </div>
+              </div>
+            )}
+
+            <button className="btn" style={{ width: "100%", height: "42px", fontSize: "14px", marginTop: mode === "login" ? 0 : 16 }} disabled={loading} type="submit">
+              {loading ? buttonText[mode][1] : buttonText[mode][0]}
             </button>
 
-            <div className="divider-row">
-              <span>OR</span>
-            </div>
+            {(mode === "login" || mode === "register") && (
+              <>
+                <div className="divider-row">
+                  <span>OR</span>
+                </div>
 
-            <button
-              type="button"
-              className="google-btn"
-              onClick={() => alert("Google SSO is available in enterprise editions.")}
-            >
+                <button
+                  type="button"
+                  className="google-btn"
+                  onClick={() => alert("Google SSO is available in enterprise editions.")}
+                >
               <svg width="18" height="18" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
@@ -186,37 +304,23 @@ export default function Login() {
               </svg>
               Continue with Google
             </button>
+              </>
+            )}
           </form>
 
           <div className="login-footer-hint">
-            {isRegister ? (
+            {mode === "login" ? (
               <>
-                Already have an account?{" "}
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsRegister(false);
-                    setError("");
-                  }}
-                  style={{ fontWeight: 600, color: "var(--primary)" }}
-                >
-                  Sign in
+                Don&apos;t have an account?{" "}
+                <a href="#" onClick={(e) => { e.preventDefault(); go("register"); }} style={{ fontWeight: 600, color: "var(--primary)" }}>
+                  Create one
                 </a>
               </>
             ) : (
               <>
-                Don't have an account?{" "}
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsRegister(true);
-                    setError("");
-                  }}
-                  style={{ fontWeight: 600, color: "var(--primary)" }}
-                >
-                  Sign up
+                Already have an account?{" "}
+                <a href="#" onClick={(e) => { e.preventDefault(); go("login"); }} style={{ fontWeight: 600, color: "var(--primary)" }}>
+                  Sign in
                 </a>
               </>
             )}

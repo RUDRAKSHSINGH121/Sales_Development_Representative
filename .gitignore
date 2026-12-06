@@ -29,8 +29,10 @@ build/
 dist/
 coverage/
 
-# IDE / OS
+# IDE / OS / Deployment
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.vercel/
+

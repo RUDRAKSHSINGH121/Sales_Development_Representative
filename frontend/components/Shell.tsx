@@ -14,13 +14,15 @@ import {
   Search,
   Bell,
   ChevronDown,
-  Layers
+  Layers,
+  UserSearch
 } from "lucide-react";
 import { api } from "@/lib/api";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/leads", label: "Leads", icon: Users },
+  { href: "/find-leads", label: "Find Leads", icon: UserSearch },
   { href: "/qualification", label: "AI Qualification", icon: Sparkles },
   { href: "/email-generator", label: "Email Generator", icon: Mail },
   { href: "/email-history", label: "Email History", icon: History },

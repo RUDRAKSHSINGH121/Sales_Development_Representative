@@ -22,7 +22,10 @@ function EmailGeneratorContent() {
   const [purpose, setPurpose] = useState("Introduction / Outreach");
   const [tone, setTone] = useState("Professional");
   const [context, setContext] = useState("");
-  const [result, setResult] = useState<{ subject: string; body: string } | null>(null);
+  const [result, setResult] = useState<{ id: number; subject: string; body: string } | null>(null);
+  const [to, setTo] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sentMsg, setSentMsg] = useState("");
   const [err, setErr] = useState("");
   const [load, setLoad] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -46,7 +49,7 @@ function EmailGeneratorContent() {
     setLoad(true);
     setErr("");
     try {
-      const res = await api<{ subject: string; body: string }>(
+      const res = await api<{ id: number; subject: string; body: string }>(
         `/leads/${lead}/generate-email`,
         {
           method: "POST",
@@ -54,10 +57,35 @@ function EmailGeneratorContent() {
         }
       );
       setResult(res);
+      setSentMsg("");
+      const target = leads.find((l) => String(l.id) === lead);
+      setTo(target?.email || "");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not generate email");
     } finally {
       setLoad(false);
+    }
+  }
+
+  async function sendEmail() {
+    if (!result) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) {
+      setErr("Please enter a valid recipient email address.");
+      return;
+    }
+    setSending(true);
+    setErr("");
+    setSentMsg("");
+    try {
+      await api(`/emails/${result.id}/send`, {
+        method: "POST",
+        body: JSON.stringify({ to: to.trim(), subject: result.subject, body: result.body }),
+      });
+      setSentMsg(`Email sent to ${to.trim()}`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not send email");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -220,13 +248,25 @@ function EmailGeneratorContent() {
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div className="field">
                   <label style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>
+                    To (recipient email)
+                  </label>
+                  <input
+                    type="email"
+                    value={to}
+                    onChange={(e) => setTo(e.target.value)}
+                    placeholder="name@company.com"
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>
                     Subject Line
                   </label>
                   <input
                     value={result.subject}
-                    readOnly
+                    onChange={(e) => setResult({ ...result, subject: e.target.value })}
                     style={{
-                      background: "#F8FAFC",
+                      background: "#FFFFFF",
                       fontWeight: 600,
                       color: "var(--text-main)",
                     }}
@@ -239,9 +279,9 @@ function EmailGeneratorContent() {
                   </label>
                   <textarea
                     value={result.body}
-                    readOnly
+                    onChange={(e) => setResult({ ...result, body: e.target.value })}
                     style={{
-                      background: "#F8FAFC",
+                      background: "#FFFFFF",
                       minHeight: "260px",
                       lineHeight: 1.6,
                       color: "var(--text-secondary)",
@@ -267,6 +307,33 @@ function EmailGeneratorContent() {
                     ✓ Saved to email history
                   </span>
                 </div>
+
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={sendEmail}
+                  disabled={sending || !to.trim()}
+                  style={{ width: "100%", justifyContent: "center" }}
+                >
+                  <Send size={16} />
+                  {sending ? "Sending…" : "Send Email"}
+                </button>
+
+                {sentMsg && (
+                  <div
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: "10px",
+                      background: "#ECFDF5",
+                      border: "1px solid #A7F3D0",
+                      color: "#047857",
+                      fontWeight: 600,
+                      fontSize: "13px",
+                    }}
+                  >
+                    ✓ {sentMsg}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="empty" style={{ padding: "60px 20px" }}>
